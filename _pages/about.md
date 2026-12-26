@@ -63,6 +63,11 @@ education:
       - "<strong>Outstanding Undergraduate Thesis (top 10 of 228)</strong>: “Design of an Automated System for Flowchart Generation from Scientific and Technical Literature”"
     period: 2022 – 2026
 
+# A short personal note, shown as the last section of the home page. Markdown is allowed.
+miscellany: >-
+  I graduated from the No.&nbsp;1 High School Affiliated to Tongji University in Shanghai, where I took the Gaokao,
+  China's national college entrance examination, in 2022.
+
 visitor_map:
   image: https://mapmyvisitors.com/map.png?d=fXw9Vlslih10VunNBDNhv7my0H_HH5a6kCFwKiB-Jas&cl=d1d1d1&co=ffffff&ct=707070&w=220
   url: https://mapmyvisitors.com/

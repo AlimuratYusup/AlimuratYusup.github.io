@@ -215,6 +215,15 @@ layout: default
     {% endif %}
   {% endfor %}
 
+  {% if page.miscellany %}
+    <section class="home-section" id="miscellany" aria-labelledby="miscellany-title">
+      <header class="section-head">
+        <h2 class="section-title" id="miscellany-title">Miscellany</h2>
+      </header>
+      <div class="section-prose">{{ page.miscellany | markdownify }}</div>
+    </section>
+  {% endif %}
+
   {% if page.visitor_map %}
     <div class="visitors-section" id="visitors">
       <div id="visitor-map-section" class="visitor-map--muted">

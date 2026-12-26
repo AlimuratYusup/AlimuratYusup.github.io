@@ -680,6 +680,21 @@ ninja-keys {
 
 /* Visitor map --------------------------------------------------------------- */
 
+// A short paragraph inside a section (Miscellany): list text size, across the full column.
+.section-prose {
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--ink-soft);
+
+  p {
+    margin: 0 0 0.75rem;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+}
+
 .visitors-section {
   margin-top: 3rem;
   text-align: center;

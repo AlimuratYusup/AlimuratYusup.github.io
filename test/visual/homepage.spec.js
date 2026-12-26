@@ -197,6 +197,14 @@ test("selected paper links are BibTeX and HTML, and the BibTeX panel opens with 
   expect(fits).toBe(true);
 });
 
+test("miscellany is the last section, after education", async ({ page }) => {
+  await page.route(mapPattern, (route) => route.fulfill({ contentType: "image/svg+xml", body: mapFixture }));
+  await page.goto(homePath);
+  const titles = await page.locator(".home-section .section-title").allTextContents();
+  expect(titles.slice(-2)).toEqual(["Education", "Miscellany"]);
+  await expect(page.locator("#miscellany .section-prose")).toContainText("Tongji University");
+});
+
 test("blog page is open and shows an empty state until the first post", async ({ page }) => {
   await page.goto(`${homePath}blog/`);
   await expect(page.getByRole("heading", { level: 1, name: "Blog" })).toBeVisible();
