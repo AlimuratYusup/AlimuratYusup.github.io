@@ -1,0 +1,54 @@
+{%- comment -%}
+  One row in a list of posts. Used by the blog index, the tag/category/year archives and the home page.
+  Parameters: post (required), compact (optional, title and date only).
+{%- endcomment -%}
+{% assign entry_post = include.post %}
+{% if entry_post.external_source == blank %}
+  {% assign read_time = entry_post.content | strip_html | number_of_words | divided_by: 200 | plus: 1 %}
+{% else %}
+  {% assign read_time = entry_post.feed_content | strip_html | number_of_words | divided_by: 200 | plus: 1 %}
+{% endif %}
+{% assign entry_external = false %}
+{% if entry_post.redirect == blank %}
+  {% assign entry_url = entry_post.url | relative_url %}
+{% elsif entry_post.redirect contains '://' %}
+  {% assign entry_url = entry_post.redirect %}
+  {% assign entry_external = true %}
+{% else %}
+  {% assign entry_url = entry_post.redirect | relative_url %}
+{% endif %}
+<li class="entry{% if include.compact %} entry--compact{% endif %}">
+  <time class="entry-date" datetime="{{ entry_post.date | date_to_xmlschema }}">{{ entry_post.date | date: '%b %-d, %Y' }}</time>
+  <div class="entry-body">
+    <p class="entry-title">
+      <a
+        href="{{ entry_url }}"
+        {% if entry_external %}
+          target="_blank" rel="noopener"
+        {% endif %}
+      >
+        {{- entry_post.title -}}
+      </a>
+      {% if entry_external %}
+        {% include icon.liquid name='arrow-up-right' %}
+      {% endif %}
+    </p>
+    {% unless include.compact %}
+      {% if entry_post.description %}
+        <p class="entry-description">{{ entry_post.description }}</p>
+      {% endif %}
+      <p class="entry-meta">
+        <span>{{ read_time }} min read</span>
+        {% if entry_post.external_source %}
+          <span>{{ entry_post.external_source }}</span>
+        {% endif %}
+        {% for category in entry_post.categories %}
+          <a href="{{ category | slugify | prepend: '/blog/category/' | relative_url }}">{{ category }}</a>
+        {% endfor %}
+        {% for tag in entry_post.tags %}
+          <a href="{{ tag | slugify | prepend: '/blog/tag/' | relative_url }}">#{{ tag }}</a>
+        {% endfor %}
+      </p>
+    {% endunless %}
+  </div>
+</li>

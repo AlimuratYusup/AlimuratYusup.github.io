@@ -1,0 +1,28 @@
+---
+layout: default
+---
+{% comment %} Site override: tag, category and year archives use the same list as the blog index. {% endcomment %}
+<div class="post blog-index">
+  <header class="post-header">
+    <a class="back-link" href="{{ '/blog/' | relative_url }}">
+      {%- include icon.liquid name='arrow-left' -%}
+      <span>Blog</span>
+    </a>
+    {% if page.type == 'categories' %}
+      <h1 class="post-title">{{ page.title }}</h1>
+      <p class="post-description">Posts in this category</p>
+    {% elsif page.type == 'year' %}
+      <h1 class="post-title">{{ page.date | date: '%Y' }}</h1>
+      <p class="post-description">Posts from this year</p>
+    {% elsif page.type == 'tags' %}
+      <h1 class="post-title">#{{ page.title }}</h1>
+      <p class="post-description">Posts with this tag</p>
+    {% endif %}
+  </header>
+
+  <ul class="entry-list archive">
+    {% for document in page.documents %}
+      {% include post_entry.liquid post=document %}
+    {% endfor %}
+  </ul>
+</div>

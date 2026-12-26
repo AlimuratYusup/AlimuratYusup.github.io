@@ -1,6 +1,13 @@
 <footer class="site-footer" role="contentinfo">
-  <div class="container">
-    Last updated by {{ site.first_name }}, {{ site.time | date: '%b %Y' }}. Template modified from
-    <a href="https://github.com/alshedivat/al-folio" target="_blank" rel="external nofollow noopener">al-folio</a>.
+  <div class="container site-footer-inner">
+    <span
+      >&copy; {{ site.time | date: '%Y' }}
+      {{ site.first_name }}
+      {{ site.last_name -}}
+    </span>
+    <span>
+      Last updated {{ site.time | date: '%b %Y' }}. Built with
+      <a href="https://github.com/alshedivat/al-folio" target="_blank" rel="external nofollow noopener">al-folio</a>.
+    </span>
   </div>
 </footer>

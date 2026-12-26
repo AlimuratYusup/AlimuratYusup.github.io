@@ -1,0 +1,212 @@
+{% comment %}
+  Site override of the al_folio_core scripts include.
+  The home page loads only what it uses (publication toggles, the paper figure viewer and search).
+  Math, code copy and the back-to-top button load on every other page,
+  so blog posts keep all al-folio features.
+{% endcomment %}
+{% assign is_home = false %}
+{% if page.layout == 'about' %}
+  {% assign is_home = true %}
+{% endif %}
+<script>
+  window.alFolio = {
+    compatBootstrap: {{ site.al_folio.compat.bootstrap.enabled | default: false | jsonify }}
+  };
+</script>
+
+{% if site.al_folio.compat.bootstrap.enabled %}
+  <script src="{{ '/assets/js/bootstrap-compat.js' | relative_url | bust_file_cache }}"></script>
+{% endif %}
+
+{% if site.enable_masonry %}
+  <!-- Masonry & imagesLoaded -->
+  <script
+    defer
+    src="{{ site.third_party_libraries.masonry.url.js }}"
+    integrity="{{ site.third_party_libraries.masonry.integrity.js }}"
+    crossorigin="anonymous"
+  ></script>
+  <script
+    defer
+    src="{{ site.third_party_libraries.imagesloaded.url.js }}"
+    integrity="{{ site.third_party_libraries.imagesloaded.integrity.js }}"
+    crossorigin="anonymous"
+  ></script>
+  <script defer src="{{ '/assets/js/masonry.js' | relative_url | bust_file_cache }}" type="text/javascript"></script>
+{% endif %}
+
+{% if site.plugins contains 'al_charts' %}
+  <!-- Charts and Diagrams -->
+  {% include plugins/al_charts_scripts.liquid %}
+{% endif %}
+
+{% if page.calendar %}
+  <!-- Calendar setup -->
+  <script defer src="{{ '/assets/js/calendar-setup.js' | relative_url | bust_file_cache }}" type="text/javascript"></script>
+{% endif %}
+
+{% if site.plugins contains 'al_math' %}
+  {% unless is_home and page.math != true %}
+    <!-- Math and Tikzjax -->
+    {% include plugins/al_math_scripts.liquid %}
+  {% endunless %}
+{% endif %}
+
+{% if page.typograms %}
+  <!-- Typograms -->
+  <script src="{{ '/assets/js/typograms.js' | relative_url | bust_file_cache }}"></script>
+{% endif %}
+
+<!-- Tooltips & popovers runtime -->
+<script src="{{ '/assets/js/tooltips-setup.js' | relative_url | bust_file_cache }}"></script>
+
+{% if page.pretty_table and site.al_folio.compat.bootstrap.enabled %}
+  <!-- Bootstrap Table -->
+  <script
+    defer
+    src="{{ site.third_party_libraries.bootstrap-table.url.js }}"
+    integrity="{{ site.third_party_libraries.bootstrap-table.integrity.js }}"
+    crossorigin="anonymous"
+  ></script>
+{% endif %}
+{% if page.pretty_table and site.al_folio.compat.bootstrap.enabled != true %}
+  <script defer src="{{ '/assets/js/table-engine.js' | relative_url | bust_file_cache }}" type="text/javascript"></script>
+{% endif %}
+
+{% if page.toc and page.toc.sidebar %}
+  <!-- Tocbot -->
+  <script
+    defer
+    src="{{ site.third_party_libraries.tocbot.url.js }}"
+    integrity="{{ site.third_party_libraries.tocbot.integrity.js }}"
+    crossorigin="anonymous"
+  ></script>
+{% endif %}
+
+<!-- Load Common JS -->
+<script src="{{ '/assets/js/no_defer.js' | relative_url | bust_file_cache }}"></script>
+<script defer src="{{ '/assets/js/common.js' | relative_url | bust_file_cache }}"></script>
+{% unless is_home %}
+  <script defer src="{{ '/assets/js/copy_code.js' | relative_url | bust_file_cache }}" type="text/javascript"></script>
+
+  <!-- Jupyter Open External Links New Tab -->
+  <script defer src="{{ '/assets/js/jupyter_new_tab.js' | relative_url | bust_file_cache }}"></script>
+{% endunless %}
+
+<!-- Badges -->
+{% if site.enable_publication_badges.altmetric %}
+  <script async src="https://d1bxh8uas1mnw7.cloudfront.net/assets/embed.js"></script>
+{% endif %}
+{% if site.enable_publication_badges.dimensions %}
+  <script async src="https://badge.dimensions.ai/badge.js"></script>
+{% endif %}
+
+{% if site.enable_cookie_consent and site.plugins contains 'al_cookie' %}
+  <!-- Cookie Consent -->
+  {% include plugins/al_cookie_scripts.liquid %}
+{% endif %}
+{% if site.plugins contains 'al_analytics' %}
+  <!-- Analytics -->
+  {% include plugins/al_analytics_scripts.liquid %}
+{% endif %}
+
+{% if site.plugins contains 'al_img_tools' %}
+  {% unless is_home %}
+    <!-- Image Features -->
+    {% include plugins/al_img_tools_scripts.liquid %}
+  {% endunless %}
+{% endif %}
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    // Paper preview figures open in a viewer that lays the full figure out at its shown size.
+    // A viewer that scales the small image with a transform shows a blurred figure in Safari.
+    const openFigure = (preview) => {
+      const box = document.createElement('div');
+      box.className = 'figure-viewer';
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-label', 'Enlarged figure. Click or press Escape to close.');
+      const figure = new Image();
+      figure.src = preview.dataset.zoomSrc || preview.currentSrc;
+      figure.alt = preview.alt;
+      box.appendChild(figure);
+      document.body.appendChild(box);
+      requestAnimationFrame(() => box.classList.add('is-open'));
+      const onKey = (event) => event.key === 'Escape' && close();
+      const close = () => {
+        document.removeEventListener('keydown', onKey);
+        window.removeEventListener('scroll', close);
+        box.classList.remove('is-open');
+        setTimeout(() => box.remove(), 200);
+        preview.focus({ preventScroll: true });
+      };
+      box.addEventListener('click', close);
+      document.addEventListener('keydown', onKey);
+      window.addEventListener('scroll', close, { passive: true });
+    };
+    document.querySelectorAll('.pub-preview img').forEach((preview) => {
+      preview.addEventListener('click', () => openFigure(preview));
+      preview.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          openFigure(preview);
+        }
+      });
+    });
+
+    // Copy button of an opened BibTeX panel.
+    document.querySelectorAll('.bib-copy').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const lines = [...button.parentElement.querySelectorAll('.bib-line')].map((line) => line.textContent);
+        try {
+          await navigator.clipboard.writeText(lines.join('\n') + '\n');
+          button.textContent = 'Copied';
+        } catch (error) {
+          button.textContent = 'Select and copy';
+        }
+        setTimeout(() => (button.textContent = 'Copy'), 1600);
+      });
+    });
+  });
+</script>
+
+{% if site.enable_progressbar %}
+  <!-- Scrolling Progress Bar -->
+  <script defer src="{{ '/assets/js/progress-bar.js' | relative_url | bust_file_cache }}" type="text/javascript"></script>
+{% endif %}
+
+{% if page.tabs %}
+  <!-- Jekyll Tabs -->
+  <script src="{{ '/assets/js/tabs.js' | relative_url | bust_file_cache }}"></script>
+{% endif %}
+
+{% if site.back_to_top %}
+  {% unless is_home %}
+    <!-- Back to Top -->
+    {% assign back_to_top_js = site.third_party_libraries['vanilla-back-to-top'].url.js
+      | default: 'https://cdn.jsdelivr.net/npm/vanilla-back-to-top@7.2.1/dist/vanilla-back-to-top.min.js'
+    %}
+    {% assign back_to_top_integrity = site.third_party_libraries['vanilla-back-to-top'].integrity.js %}
+    {% if back_to_top_integrity %}
+      <script src="{{ back_to_top_js }}" integrity="{{ back_to_top_integrity }}" crossorigin="anonymous"></script>
+    {% else %}
+      <script src="{{ back_to_top_js }}"></script>
+    {% endif %}
+    <script>
+      addBackToTop();
+    </script>
+  {% endunless %}
+{% endif %}
+
+{% if site.search_enabled %}
+  <!-- Search -->
+  {% if site.plugins contains 'al_search' %}
+    {% include plugins/al_search_assets.liquid %}
+  {% endif %}
+{% endif %}
+
+{% if site.newsletter.enabled %}
+  {% if site.plugins contains 'al_newsletter' %}
+    {% include plugins/al_newsletter_scripts.liquid %}
+  {% endif %}
+{% endif %}

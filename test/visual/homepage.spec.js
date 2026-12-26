@@ -24,11 +24,13 @@ test("site remains light and offers no theme settings", async ({ page }) => {
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
   await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
-  await expect(page.locator("#navbar .nav-item.active > a")).toHaveCSS("color", "rgb(80, 0, 0)");
-  await expect(page.locator("#experience .timeline-title a").first()).toHaveCSS("color", "rgb(80, 0, 0)");
+  await expect(page.locator("#navbar .site-menu-link.is-active")).toHaveCSS("color", "rgb(80, 0, 0)");
+  await expect(page.locator("#navbar .site-menu-link.is-active")).toHaveText("About");
+  for (const name of ["About", "Publications", "Blog", "CV"]) {
+    await expect(page.locator("#navbar").getByRole("link", { name, exact: true })).toBeVisible();
+  }
+  await expect(page.locator(".navbar-toggler")).toHaveCount(0);
 
-  const navigationToggle = page.getByRole("button", { name: "Toggle navigation" });
-  if (await navigationToggle.isVisible()) await navigationToggle.click();
   await page.getByRole("button", { name: "Open search" }).click();
   await expect(page.getByRole("textbox", { name: "Type to start searching" })).toBeVisible();
   for (const title of ["Change theme to light", "Change theme to dark", "Use system default theme"]) {
@@ -61,11 +63,9 @@ test("portrait, real content, and footer fit desktop and mobile", async ({ page 
   );
   const cv = contacts.getByRole("link", { name: "CV (PDF)", exact: true });
   await expect(cv).toHaveAttribute("href", `${homePath}assets/pdf/Alimurat_CV.pdf`);
-  await expect(cv).toHaveCSS("color", "rgb(80, 0, 0)");
-  for (const icon of await contacts.locator("i").all()) {
-    await expect(icon).toHaveCSS("color", "rgb(80, 0, 0)");
-    expect(await icon.evaluate((el) => getComputedStyle(el, "::before").color)).toBe("rgb(80, 0, 0)");
-  }
+  // Contact links use inline SVG icons, so the home page loads no icon fonts.
+  await expect(contacts.locator("a > svg")).toHaveCount(4);
+  await expect(page.locator('link[href*="fontawesome"], link[href*="academicons"]')).toHaveCount(0);
   const cvResponse = await page.request.get(await cv.getAttribute("href"));
   expect(cvResponse.ok()).toBe(true);
   expect((await cvResponse.body()).subarray(0, 5).toString()).toBe("%PDF-");
@@ -73,18 +73,21 @@ test("portrait, real content, and footer fit desktop and mobile", async ({ page 
 
   const imageBox = await portrait.boundingBox();
   const biographyBox = await page.locator(".home-biography").boundingBox();
-  expect(imageBox.width).toBeCloseTo(imageBox.height, 0);
-  await expect(portrait).toHaveCSS("border-radius", /^(50%|9999px)$/);
+  // The portrait is an upright rectangle with the same corner radius as the other framed elements.
+  expect(imageBox.height / imageBox.width).toBeCloseTo(221 / 160, 1);
+  await expect(portrait).toHaveCSS("border-radius", "6px");
   if (testInfo.project.name === "mobile") {
     expect(imageBox.width).toBeLessThanOrEqual(150);
   } else {
     expect(imageBox.width).toBeLessThanOrEqual(170);
-    expect(imageBox.x + imageBox.width).toBeCloseTo(biographyBox.x + biographyBox.width, -1);
+    // The portrait sits to the right of the name and biography, and starts above the biography.
+    expect(imageBox.x).toBeGreaterThanOrEqual(biographyBox.x + biographyBox.width);
+    expect(imageBox.y).toBeLessThan(biographyBox.y);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
   const footer = page.getByRole("contentinfo");
-  await expect(footer).toHaveText(/Last updated by Ailimulati, [A-Z][a-z]{2} \d{4}\. Template modified from\s+al-folio\./);
+  await expect(footer).toHaveText(/©\s*\d{4}\s+Ailimulati\s+Yusupu\s+Last updated [A-Z][a-z]{2} \d{4}\. Built with\s+al-folio\./);
   await expect(footer.getByRole("link", { name: "al-folio" })).toHaveAttribute("href", "https://github.com/alshedivat/al-folio");
   await expect(footer).toHaveCSS("position", "static");
   await expect(footer).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
@@ -114,7 +117,13 @@ for (const outcome of ["loaded", "failed"]) {
     await expect(map).toHaveCSS("max-width", "220px");
     // WebKit keeps document.fonts.ready pending until the delayed image finishes.
     // Load text fonts explicitly so unrelated font swaps cannot move the footer.
-    await page.evaluate(() => Promise.all([300, 400, 500, 700].map((weight) => document.fonts.load(`${weight} 16px Roboto`))));
+    await page.evaluate(() =>
+      Promise.all(
+        ["400 16px Hanken Grotesk", "500 16px Hanken Grotesk", "600 16px Hanken Grotesk", "400 16px Newsreader", "500 16px Newsreader"].map((font) =>
+          document.fonts.load(font)
+        )
+      )
+    );
     const before = await map.boundingBox();
     const footerBefore = await page.getByRole("contentinfo").boundingBox();
     expect(before.width).toBeLessThanOrEqual(220);
@@ -134,9 +143,67 @@ for (const outcome of ["loaded", "failed"]) {
   });
 }
 
-test("code diffs keep light highlighting with dark OS preference", async ({ page }) => {
-  await page.goto(`${homePath}blog/2024/code-diff/`);
-  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
-  await expect(page.locator('link[media*="prefers-color-scheme: dark"], link[href*="github-dark"]')).toHaveCount(0);
-  await expect(page.locator('link[href*="highlight.js"][href*="github.min.css"]')).toHaveAttribute("media", "screen");
+test("name appears in the top bar only after the heading scrolls away", async ({ page }) => {
+  await page.route(mapPattern, (route) => route.fulfill({ contentType: "image/svg+xml", body: mapFixture }));
+  await page.goto(homePath);
+  const brand = page.locator("#navbar .site-brand");
+  await expect(brand).toHaveClass(/is-concealed/);
+  await page.locator("#experience").scrollIntoViewIfNeeded();
+  await expect(brand).not.toHaveClass(/is-concealed/);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(brand).toHaveClass(/is-concealed/);
+});
+
+test("selected paper shows its preview figure and enlarges the full figure on click", async ({ page }) => {
+  await page.route(mapPattern, (route) => route.fulfill({ contentType: "image/svg+xml", body: mapFixture }));
+  await page.goto(homePath);
+  const preview = page.locator("#publications .pub-preview img");
+  await expect(preview).toBeVisible();
+  await expect(preview).toHaveAttribute("data-zoom-src", /medicalqa_framework\.svg$/);
+  const shape = await preview.evaluate((img) => {
+    const box = img.getBoundingClientRect();
+    return { natural: img.naturalWidth / img.naturalHeight, shown: box.width / box.height };
+  });
+  expect(shape.natural).toBeGreaterThan(0);
+  expect(shape.shown).toBeCloseTo(shape.natural, 1);
+
+  await preview.click();
+  const opened = page.locator(".figure-viewer.is-open img");
+  await expect(opened).toBeVisible();
+  await expect.poll(() => opened.evaluate((img) => img.currentSrc)).toMatch(/medicalqa_framework\.svg$/);
+  // The enlarged figure is laid out at the size it is shown: a transform-scaled image is blurred in Safari.
+  const previewWidth = await preview.evaluate((img) => img.offsetWidth);
+  // On a phone the preview already fills the width, so the enlarged figure is only a little wider.
+  await expect.poll(() => opened.evaluate((img) => img.offsetWidth)).toBeGreaterThan(previewWidth);
+  const size = await opened.evaluate((img) => ({ layout: img.offsetWidth, shown: img.getBoundingClientRect().width }));
+  expect(size.shown).toBeCloseTo(size.layout, 0);
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".figure-viewer")).toHaveCount(0);
+});
+
+test("selected paper links are BibTeX and HTML, and the BibTeX panel opens with a copy button", async ({ page }) => {
+  await page.route(mapPattern, (route) => route.fulfill({ contentType: "image/svg+xml", body: mapFixture }));
+  await page.goto(homePath);
+  await expect(page.locator("#publications .pub-link")).toHaveText(["BibTeX", "HTML"]);
+  const panel = page.locator("#publications .bibtex.hidden");
+  await expect(panel).toBeHidden();
+  await page.locator("#publications a.bibtex").click();
+  await expect(panel).toBeVisible();
+  await expect(panel.locator(".bib-line").first()).toHaveText(/^@article\{/);
+  await expect(panel.locator(".bib-copy")).toBeVisible();
+  // Long lines wrap inside the panel.
+  const fits = await panel.locator(".bib-code").evaluate((pre) => pre.scrollWidth <= pre.clientWidth);
+  expect(fits).toBe(true);
+});
+
+test("blog page is open and shows an empty state until the first post", async ({ page }) => {
+  await page.goto(`${homePath}blog/`);
+  await expect(page.getByRole("heading", { level: 1, name: "Blog" })).toBeVisible();
+  await expect(page.locator("#navbar .site-menu-link.is-active")).toHaveText("Blog");
+  await expect(page.getByRole("link", { name: "RSS" })).toHaveAttribute("href", `${homePath}feed.xml`);
+  const entries = await page.locator(".entry-list .entry").count();
+  if (entries === 0) await expect(page.getByText("No posts yet. New writing will appear here.")).toBeVisible();
+  else await expect(page.locator(".empty-state")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

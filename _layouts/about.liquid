@@ -1,141 +1,236 @@
 ---
 layout: default
 ---
+{% comment %}
+  Home page: one narrow column. The introduction has the portrait on its right; each section below
+  has its title above the content. Content comes from the front matter and body of _pages/about.md.
+{% endcomment %}
 <div class="post homepage">
-  <header class="post-header">
-    <h1 class="post-title" id="about-title">
-      {{ site.first_name }}
-      {{ site.middle_name }}
-      {{ site.last_name }}
-    </h1>
-    {% if page.subtitle %}
-      <p class="desc">{{ page.subtitle }}</p>
-    {% endif %}
-  </header>
+  <section class="hero" aria-labelledby="about-title">
+    <div class="hero-text">
+      <header class="post-header">
+        <h1 class="post-title" id="about-title">
+          {{ site.first_name }}
+          {{ site.middle_name }}
+          {{ site.last_name }}
+        </h1>
+        {% if page.subtitle %}
+          <p class="desc">{{ page.subtitle }}</p>
+        {% endif %}
+      </header>
 
-  <article>
+      <div class="home-biography">{{ content }}</div>
+
+      {% if page.social %}
+        <nav class="home-socials" aria-label="Contact and profiles">
+          {% for social in site.data.socials %}
+            {% assign social_key = social[0] %}
+            {% assign social_value = social[1] %}
+            {% assign social_label = null %}
+            {% case social_key %}
+              {% when 'email' %}
+                {% assign social_label = 'Email' %}
+                {% assign social_icon = 'mail' %}
+                {% assign social_url = social_value | prepend: 'mailto:' %}
+              {% when 'scholar_userid' %}
+                {% assign social_label = 'Google Scholar' %}
+                {% assign social_icon = 'scholar' %}
+                {% assign social_url = social_value | prepend: 'https://scholar.google.com/citations?user=' %}
+              {% when 'linkedin_username' %}
+                {% assign social_label = 'LinkedIn' %}
+                {% assign social_icon = 'linkedin' %}
+                {% assign social_url = social_value | prepend: 'https://www.linkedin.com/in/' %}
+              {% when 'github_username' %}
+                {% assign social_label = 'GitHub' %}
+                {% assign social_icon = 'github' %}
+                {% assign social_url = social_value | prepend: 'https://github.com/' %}
+              {% when 'orcid_id' %}
+                {% assign social_label = 'ORCID' %}
+                {% assign social_icon = 'arrow-up-right' %}
+                {% assign social_url = social_value | prepend: 'https://orcid.org/' %}
+              {% when 'x_username' %}
+                {% assign social_label = 'X' %}
+                {% assign social_icon = 'arrow-up-right' %}
+                {% assign social_url = social_value | prepend: 'https://x.com/' %}
+              {% when 'cv_pdf' %}
+                {% assign social_label = 'CV' %}
+                {% assign social_icon = 'file' %}
+                {% assign social_url = social_value | relative_url %}
+            {% endcase %}
+            {% if social_label %}
+              <a
+                class="social-link"
+                href="{{ social_url }}"
+                {% if social_key == 'cv_pdf' %}
+                  aria-label="CV (PDF)" target="_blank" rel="noopener"
+                {% endif %}
+              >
+                {%- include icon.liquid name=social_icon -%}
+                <span>{{ social_label }}</span>
+              </a>
+            {% endif %}
+          {% endfor %}
+        </nav>
+      {% endif %}
+    </div>
+
     {% if page.profile.image %}
-      <div class="profile float-right">
+      <div class="profile">
         {% assign profile_image_path = page.profile.image | prepend: 'assets/img/' %}
         {% if page.profile.image_circular %}
-          {% assign profile_image_class = 'img-fluid z-depth-1 rounded-circle' %}
+          {% assign profile_image_class = 'profile-image rounded-circle' %}
         {% else %}
-          {% assign profile_image_class = 'img-fluid z-depth-1 rounded' %}
+          {% assign profile_image_class = 'profile-image rounded' %}
         {% endif %}
         {%
           include figure.liquid
           path=profile_image_path
           class=profile_image_class
-          sizes='170px'
+          sizes='160px'
           alt=page.profile.alt
           loading='eager'
           cache_bust=true
         %}
       </div>
     {% endif %}
+  </section>
 
-    <div class="clearfix home-biography">{{ content }}</div>
+  {% if page.announcements.enabled and site.news.size > 0 %}
+    <section class="home-section" id="news" aria-labelledby="news-title">
+      <header class="section-head">
+        <h2 class="section-title" id="news-title">News</h2>
+      </header>
+      {% include news.liquid limit=true %}
+    </section>
+  {% endif %}
 
-    {% if page.social %}
-      <nav class="social home-socials" aria-label="Contact and profiles">
-        <div class="contact-icons">
-          {% capture personal_social_links %}{% social_links %}{% endcapture %}
-          {{
-            personal_social_links
-            | replace: "title='Email'", "title='Email' aria-label='Email'"
-            | replace: "title='Linkedin username'", "title='LinkedIn' aria-label='LinkedIn'"
-            | replace: "title='Scholar userid'", "title='Google Scholar' aria-label='Google Scholar'"
-            | replace: "title='Cv pdf'", "title='CV (PDF)' aria-label='CV (PDF)'"
-          }}
-        </div>
-      </nav>
-    {% endif %}
-
-    {% if page.announcements.enabled and site.news.size > 0 %}
-      <section class="home-section" id="news" aria-labelledby="news-title">
-        <h2 id="news-title"><a href="{{ '/news/' | relative_url }}" style="color: inherit">news</a></h2>
-        {% include news.liquid limit=true %}
+  {% if page.selected_papers %}
+    {% capture selected_publications %}{% include selected_papers.liquid %}{% endcapture %}
+    {% if selected_publications contains '<li' %}
+      <section class="home-section" id="publications" aria-labelledby="publications-title">
+        {% comment %} Link to the full list only when it holds more than this section shows. {% endcomment %}
+        {% capture publication_total %}{% bibliography_count %}{% endcapture %}
+        {% assign publication_total = publication_total | strip | plus: 0 %}
+        {% assign publication_shown = selected_publications | split: '<li' | size | minus: 1 %}
+        <header class="section-head">
+          <h2 class="section-title" id="publications-title">Publications</h2>
+          {% if publication_total > publication_shown %}
+            <a class="section-more" href="{{ '/publications/' | relative_url }}">
+              <span>View all</span>
+              {%- include icon.liquid name='arrow-right' -%}
+            </a>
+          {% endif %}
+        </header>
+        {{ selected_publications }}
       </section>
     {% endif %}
+  {% endif %}
 
-    {% if page.selected_papers %}
-      {% capture selected_publications %}{% include selected_papers.liquid %}{% endcapture %}
-      {% if selected_publications contains '<li' %}
-        <section class="home-section" id="publications" aria-labelledby="publications-title">
-          <h2 id="publications-title"><a href="{{ '/publications/' | relative_url }}" style="color: inherit">selected publications</a></h2>
-          {{ selected_publications }}
-        </section>
-      {% endif %}
-    {% endif %}
+  {% if page.latest_posts.enabled and site.posts.size > 0 %}
+    <section class="home-section latest-posts" id="writing" aria-labelledby="writing-title">
+      <header class="section-head">
+        <h2 class="section-title" id="writing-title">Writing</h2>
+        <a class="section-more" href="{{ '/blog/' | relative_url }}">
+          <span>View all</span>
+          {%- include icon.liquid name='arrow-right' -%}
+        </a>
+      </header>
+      <ul class="entry-list">
+        {% assign latest_limit = page.latest_posts.limit | default: 3 %}
+        {% for post in site.posts limit: latest_limit %}
+          {% include post_entry.liquid post=post compact=true %}
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
 
-    {% assign timeline_sections = 'experience,education' | split: ',' %}
-    {% for section_name in timeline_sections %}
-      {% assign entries = page[section_name] %}
-      {% if entries.size > 0 %}
-        <section class="home-section" id="{{ section_name }}" aria-labelledby="{{ section_name }}-title">
-          <h2 id="{{ section_name }}-title">{{ section_name }}</h2>
-          <ol class="timeline">
-            {% for entry in entries %}
-              <li class="timeline-entry">
-                {% if entry.logo %}
-                  <img
-                    class="timeline-logo"
-                    src="{{ entry.logo | prepend: '/assets/img/' | relative_url }}"
-                    alt=""
-                    width="28"
-                    height="28"
-                    loading="lazy"
-                  >
-                {% else %}
-                  <span class="timeline-logo timeline-initial" aria-hidden="true">
-                    {{- entry.initials | default: entry.institution | slice: 0, 2 -}}
-                  </span>
-                {% endif %}
-                <div class="timeline-body">
-                  <p class="timeline-title">
-                    {% if entry.url %}
-                      <a href="{{ entry.url }}">{{ entry.institution }}</a>
-                    {% else %}
-                      <span>{{ entry.institution }}</span>
-                    {% endif %}
-                    {% if entry.role %}
-                      <span class="timeline-role">{{ entry.role }}</span>
-                    {% endif %}
-                  </p>
-                  {% if entry.detail %}
-                    <p class="timeline-detail">{{ entry.detail }}</p>
-                  {% endif %}
-                  {% for line in entry.details %}
-                    <p class="timeline-detail timeline-detail--item">{{ line }}</p>
-                  {% endfor %}
-                </div>
-                {% if entry.period %}
-                  <span class="timeline-period">{{ entry.period }}</span>
-                {% endif %}
-              </li>
-            {% endfor %}
-          </ol>
-        </section>
-      {% endif %}
-    {% endfor %}
-
-    {% if page.visitor_map %}
-      <div class="visitors-section" id="visitors">
-        <div id="visitor-map-section" class="visitor-map--muted">
-          <a href="{{ page.visitor_map.url }}" target="_blank" rel="noopener noreferrer" aria-label="View visitor map on MapMyVisitors">
-            <img
-              src="{{ page.visitor_map.image | escape }}"
-              alt="World map showing visitor locations"
-              width="220"
-              height="124"
-              loading="eager"
-              decoding="async"
-              onerror="this.hidden = true; this.nextElementSibling.hidden = false;"
+  {% assign timeline_sections = 'experience,education' | split: ',' %}
+  {% for section_name in timeline_sections %}
+    {% assign entries = page[section_name] %}
+    {% if entries.size > 0 %}
+      <section class="home-section" id="{{ section_name }}" aria-labelledby="{{ section_name }}-title">
+        <header class="section-head">
+          <h2 class="section-title" id="{{ section_name }}-title">{{ section_name | capitalize }}</h2>
+        </header>
+        <ol class="timeline">
+          {% assign previous_institution = null %}
+          {% for entry in entries %}
+            {% comment %} A second entry at the same institution continues the first: no logo, no repeated name. {% endcomment %}
+            {% assign continued = false %}
+            {% if entry.institution == previous_institution %}
+              {% assign continued = true %}
+            {% endif %}
+            {% assign previous_institution = entry.institution %}
+            {% assign next_entry = entries[forloop.index] %}
+            <li
+              class="timeline-entry{% if continued %} timeline-entry--continued{% endif %}{% if next_entry.institution == entry.institution %} timeline-entry--grouped{% endif %}"
             >
-            <span class="visitor-map-fallback" hidden>Visitor map is temporarily unavailable.</span>
-          </a>
-        </div>
-      </div>
+              {% if continued %}
+              {% elsif entry.logo %}
+                <img
+                  class="timeline-logo"
+                  src="{{ entry.logo | prepend: '/assets/img/' | relative_url }}"
+                  alt=""
+                  width="30"
+                  height="30"
+                  loading="lazy"
+                  {% if entry.logo_width %}
+                    style="width: {{ entry.logo_width }}"
+                  {% endif %}
+                >
+              {% else %}
+                <span class="timeline-logo timeline-initial" aria-hidden="true">
+                  {{- entry.initials | default: entry.institution | slice: 0, 2 -}}
+                </span>
+              {% endif %}
+              <div class="timeline-body">
+                <p class="timeline-title{% if continued %} visually-hidden{% endif %}">
+                  {% if entry.url %}
+                    <a href="{{ entry.url }}">{{ entry.institution }}</a>
+                  {% else %}
+                    <span>{{ entry.institution }}</span>
+                  {% endif %}
+                </p>
+                {% if entry.role %}
+                  <p class="timeline-role">{{ entry.role }}</p>
+                {% endif %}
+                {% if entry.period %}
+                  <p class="timeline-period">{{ entry.period }}</p>
+                {% endif %}
+                {% if entry.detail %}
+                  <p class="timeline-detail">{{ entry.detail }}</p>
+                {% endif %}
+                {% if entry.details %}
+                  <ul class="timeline-notes">
+                    {% for line in entry.details %}
+                      <li class="timeline-detail timeline-detail--item">{{ line }}</li>
+                    {% endfor %}
+                  </ul>
+                {% endif %}
+              </div>
+            </li>
+          {% endfor %}
+        </ol>
+      </section>
     {% endif %}
-  </article>
+  {% endfor %}
+
+  {% if page.visitor_map %}
+    <div class="visitors-section" id="visitors">
+      <div id="visitor-map-section" class="visitor-map--muted">
+        <a href="{{ page.visitor_map.url }}" target="_blank" rel="noopener noreferrer" aria-label="View visitor map on MapMyVisitors">
+          <img
+            src="{{ page.visitor_map.image | escape }}"
+            alt="World map showing visitor locations"
+            width="220"
+            height="124"
+            loading="eager"
+            decoding="async"
+            onerror="this.hidden = true; this.nextElementSibling.hidden = false;"
+          >
+          <span class="visitor-map-fallback" hidden>Visitor map is temporarily unavailable.</span>
+        </a>
+      </div>
+    </div>
+  {% endif %}
 </div>

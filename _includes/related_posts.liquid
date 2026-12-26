@@ -1,0 +1,15 @@
+{% comment %} Site override: a short "Keep reading" list in place of the stock call-to-action block. {% endcomment %}
+{% assign related_posts = site.related_posts %}
+{% assign related_limit = site.related_blog_posts.max_related | default: 3 %}
+{% if related_posts != empty %}
+  <aside class="related-posts" aria-labelledby="related-posts-title">
+    <header class="section-head">
+      <h2 class="section-title" id="related-posts-title" data-toc-skip>Keep reading</h2>
+    </header>
+    <ul class="entry-list">
+      {% for post in related_posts limit: related_limit %}
+        {% include post_entry.liquid post=post compact=true %}
+      {% endfor %}
+    </ul>
+  </aside>
+{% endif %}

@@ -1,0 +1,1745 @@
+---
+---
+
+// Site design layer. It loads after the al_folio_core stylesheet (see _includes/head.liquid)
+// and defines the look of every page: type, top bar, home page, publications, blog and footer.
+// Colors come from _sass/_themes.scss.
+
+/* -----------------------------------------------------------------------------
+ * Fonts (served from /assets/fonts, Latin and Latin Extended subsets)
+ * -------------------------------------------------------------------------- */
+
+$latin: "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD";
+$latin-ext: "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF";
+
+@mixin font-face($family, $file, $style, $weights) {
+  @each $subset, $range in (latin: $latin, latin-ext: $latin-ext) {
+    @font-face {
+      font-family: $family;
+      font-style: $style;
+      font-weight: $weights;
+      font-display: swap;
+      src: url("../fonts/#{$file}-#{$style}-#{$subset}.woff2") format("woff2");
+      unicode-range: #{$range};
+    }
+  }
+}
+
+@include font-face("Hanken Grotesk", "hanken-grotesk", normal, 400 700);
+@include font-face("Hanken Grotesk", "hanken-grotesk", italic, 400 700);
+
+// The en dash of Hanken Grotesk is as short as a hyphen. Date ranges take that one character from a system sans.
+@font-face {
+  font-family: "Hanken Grotesk";
+  font-style: normal;
+  font-weight: 400 700;
+  src: local("Helvetica Neue"), local("Arial"), local("Roboto");
+  unicode-range: U+2013;
+}
+
+@include font-face("Newsreader", "newsreader", normal, 400 600);
+@include font-face("Newsreader", "newsreader", italic, 400 600);
+
+/* -----------------------------------------------------------------------------
+ * Tokens
+ * -------------------------------------------------------------------------- */
+
+:root {
+  --font-sans:
+    "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-serif: "Newsreader", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Songti SC", serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  --ink: var(--global-text-color);
+  --ink-soft: #3d3d44;
+  --ink-prose: #2e2e33;
+  --muted: var(--global-text-color-light);
+  --faint: #b4b4bb;
+  --rule: var(--global-divider-color);
+  --rule-strong: #cfcfd5;
+  --accent: var(--global-theme-color);
+  --surface: #f6f6f7;
+
+  --header-h: 3.5rem;
+}
+
+/* -----------------------------------------------------------------------------
+ * Base
+ * -------------------------------------------------------------------------- */
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--header-h) + 1rem);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body.fixed-top-nav {
+  padding-top: var(--header-h);
+}
+
+// Keep the footer at the bottom of the window on short pages.
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+// The theme sets one fixed text color on these elements; inherit it so muted blocks stay muted.
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+em,
+div,
+li,
+span,
+strong {
+  color: inherit;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+strong,
+b {
+  font-weight: 600;
+}
+
+a,
+table.table a {
+  color: var(--accent);
+  text-decoration: none;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    text-decoration-color 0.15s ease;
+
+  &:hover {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+::selection {
+  background: rgba(80, 0, 0, 0.14);
+}
+
+hr {
+  margin: 2.5rem 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.icon {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+
+.container {
+  padding-right: 1.5rem;
+  padding-left: 1.5rem;
+}
+
+[role="main"].container {
+  flex: 1 0 auto;
+  // The theme's mt-5 utility already puts 3rem above this element, and it cannot be overridden here.
+  padding-top: 0;
+  padding-bottom: 4rem;
+}
+
+/* -----------------------------------------------------------------------------
+ * Top bar
+ * -------------------------------------------------------------------------- */
+
+.site-header {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 1030;
+  height: var(--header-h);
+  background: rgba(255, 255, 255, 0.84);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  backdrop-filter: saturate(180%) blur(14px);
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s ease;
+
+  &.is-scrolled {
+    border-bottom-color: var(--rule);
+  }
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  height: 100%;
+}
+
+.site-brand {
+  font-family: var(--font-serif);
+  font-size: 1.1875rem;
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  white-space: nowrap;
+  color: var(--ink);
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease,
+    visibility 0.25s;
+
+  &:hover {
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  &.is-concealed {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(3px);
+  }
+}
+
+.site-menu {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.site-menu-link {
+  display: block;
+  padding: 0.375rem 0.625rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted);
+
+  &:hover {
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  &.is-active {
+    color: var(--accent);
+  }
+}
+
+#search-toggle.search-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  margin: 0 -0.5rem 0 0.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  cursor: pointer;
+  transition: color 0.15s ease;
+
+  &:hover {
+    color: var(--ink);
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+ninja-keys {
+  --ninja-font-family: var(--font-sans);
+  --ninja-modal-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.06);
+  --ninja-overflow-background: rgba(255, 255, 255, 0.6);
+  --ninja-secondary-background-color: var(--surface);
+  --ninja-selected-background: var(--surface);
+  --ninja-text-color: var(--ink);
+  --ninja-secondary-text-color: var(--muted);
+  --ninja-separate-border: 1px solid var(--rule);
+}
+
+/* -----------------------------------------------------------------------------
+ * Page headers (publications, blog, posts, other pages)
+ * -------------------------------------------------------------------------- */
+
+.post {
+  .post-header {
+    margin-bottom: 2rem;
+  }
+
+  .post-title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(1.75rem, 1.5rem + 1.2vw, 2.125rem);
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .post-description {
+    margin: 0.625rem 0 0;
+    font-size: 0.9688rem;
+    line-height: 1.55;
+    color: var(--muted);
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  .post-meta {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 1.25rem 0 0;
+    font-size: 0.875rem;
+    color: var(--muted);
+
+    > * + *::before {
+      content: "·";
+      margin: 0 0.6rem;
+      color: var(--faint);
+    }
+  }
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-bottom: 1.5rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--muted);
+
+  &:hover {
+    color: var(--ink);
+    text-decoration: none;
+  }
+}
+
+/* -----------------------------------------------------------------------------
+ * Home page
+ * -------------------------------------------------------------------------- */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 10rem;
+  column-gap: 2.25rem;
+  align-items: start;
+}
+
+.home-section {
+  margin-top: 2.75rem;
+  scroll-margin-top: calc(var(--header-h) + 1rem);
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.125rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.section-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.section-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+
+  .icon {
+    transition: transform 0.15s ease;
+  }
+
+  &:hover {
+    color: var(--accent);
+    text-decoration: none;
+
+    .icon {
+      transform: translateX(2px);
+    }
+  }
+}
+
+.homepage {
+  // Upright portrait. Its top edge sits on the capital top of the name, its bottom edge on a text baseline.
+  .profile {
+    width: 10rem;
+    margin: 0.1875rem 0 0;
+
+    figure {
+      margin: 0;
+    }
+
+    .profile-image {
+      display: block;
+      width: 10rem;
+      height: auto;
+      aspect-ratio: 160 / 221;
+      object-fit: cover;
+      border-radius: 6px;
+    }
+  }
+
+  .post-header {
+    margin-bottom: 0;
+  }
+
+  .post-title {
+    font-size: 2.375rem;
+    line-height: 1.1;
+  }
+
+  .desc {
+    margin: 0.5rem 0 0;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+}
+
+.home-biography {
+  margin-top: 1.25rem;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--ink-soft);
+
+  p {
+    margin: 0 0 0.75rem;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: #dedee3;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.28em;
+
+    &:hover {
+      color: var(--accent);
+      text-decoration-color: currentColor;
+    }
+  }
+
+  // Small affiliation marks inside the sentence. Each mark stays on the line of the word after it.
+  .affiliation-mark {
+    white-space: nowrap;
+  }
+
+  .affiliation-logo {
+    display: inline-block;
+    width: auto;
+    height: 1em;
+    margin-right: 0.3em;
+    vertical-align: -0.14em;
+  }
+
+  // A wide wordmark is set to the height of the capital letters.
+  .affiliation-logo--wordmark {
+    height: 0.75em;
+    vertical-align: baseline;
+  }
+
+  .nowrap {
+    white-space: nowrap;
+  }
+}
+
+.home-socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.375rem;
+  margin-top: 1.25rem;
+}
+
+.social-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink);
+
+  .icon {
+    width: 0.9375rem;
+    height: 0.9375rem;
+    color: var(--muted);
+    transition: color 0.15s ease;
+  }
+
+  &:hover {
+    color: var(--accent);
+    text-decoration: none;
+
+    .icon {
+      color: var(--accent);
+    }
+  }
+}
+
+/* Experience and education ------------------------------------------------- */
+
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline-entry {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  column-gap: 0.875rem;
+  align-items: start;
+  padding: 0.625rem 0;
+  line-height: 1.45;
+
+  &:first-child {
+    padding-top: 0;
+  }
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+// A second degree or role at the same institution sits under the first one.
+.timeline-entry--continued {
+  padding-top: 0.125rem;
+
+  .timeline-body {
+    grid-column: 2;
+  }
+}
+
+.timeline-logo {
+  justify-self: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  margin-top: 0.0625rem;
+  object-fit: contain;
+  object-position: center;
+}
+
+// Text on the left, period on the right, on the baseline of the first line.
+.timeline-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 1.5rem;
+  align-items: baseline;
+
+  > * {
+    grid-column: 1;
+  }
+}
+
+.timeline-initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.timeline-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+
+  a {
+    color: var(--ink);
+
+    &:hover {
+      color: var(--accent);
+      text-decoration: none;
+    }
+  }
+}
+
+.timeline-role {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.timeline-entry .timeline-detail {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--muted);
+
+  strong {
+    font-weight: 500;
+    color: var(--ink-soft);
+  }
+}
+
+.timeline-notes {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  .timeline-detail--item {
+    position: relative;
+    margin: 0;
+    padding-left: 0.875rem;
+
+    &::before {
+      content: "";
+      position: absolute;
+      top: 0.62em;
+      left: 0;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--faint);
+    }
+  }
+}
+
+// When one institution has several entries, each period sits on the line of its own degree or role.
+.timeline-entry.timeline-entry--grouped .timeline-period {
+  grid-row: 2;
+}
+
+.timeline-entry .timeline-period {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+/* Visitor map --------------------------------------------------------------- */
+
+.visitors-section {
+  margin-top: 3rem;
+  text-align: center;
+}
+
+#visitor-map-section {
+  position: relative;
+  width: 100%;
+  max-width: 220px;
+  // The service image is 347 x 195. Its top line is the visitor count caption, so the frame shows the whole image.
+  aspect-ratio: 347 / 195;
+  margin: 0 auto;
+  overflow: hidden;
+  contain: layout paint;
+
+  > a {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  &.visitor-map--muted img {
+    filter: grayscale(1) opacity(0.6);
+    transition: filter 0.2s ease;
+  }
+
+  &.visitor-map--muted:hover img {
+    filter: grayscale(0.4) opacity(0.9);
+  }
+
+  .visitor-map-fallback:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 0.5rem;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+}
+
+// Enlarged images cover the fixed top bar (z-index 1030).
+.medium-zoom-overlay {
+  z-index: 1040;
+}
+
+.medium-zoom-image--opened {
+  z-index: 1041;
+}
+
+/* -----------------------------------------------------------------------------
+ * Publications
+ * -------------------------------------------------------------------------- */
+
+.publications {
+  margin-top: 0;
+
+  ol.bibliography {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      margin: 0;
+      padding: 1rem 0;
+      border-top: 1px solid var(--rule);
+
+      &:first-child {
+        padding-top: 0;
+        border-top: 0;
+      }
+
+      &:last-child {
+        padding-bottom: 0;
+      }
+
+      .title {
+        font-size: 0.9375rem;
+        font-weight: 600;
+        line-height: 1.45;
+        letter-spacing: -0.01em;
+        text-wrap: balance;
+        color: var(--ink);
+      }
+
+      .author {
+        margin-top: 0.125rem;
+        font-size: 0.875rem;
+        line-height: 1.55;
+        text-wrap: balance;
+        color: var(--muted);
+
+        a {
+          border-bottom: 0;
+          color: inherit;
+          text-decoration: underline;
+          text-decoration-color: var(--rule-strong);
+          text-underline-offset: 0.2em;
+
+          &:hover {
+            color: var(--accent);
+          }
+        }
+
+        > em {
+          border-bottom: 0;
+          font-style: normal;
+          font-weight: 500;
+          color: var(--ink);
+        }
+
+        > span.more-authors {
+          border-bottom: 1px dashed var(--rule-strong);
+          color: inherit;
+
+          &:hover {
+            border-bottom-color: var(--muted);
+            color: var(--ink);
+          }
+        }
+      }
+
+      .periodical {
+        font-size: 0.875rem;
+        line-height: 1.55;
+        color: var(--muted);
+
+        // The venue name carries weight; the date after it stays quiet.
+        > em {
+          font-weight: 500;
+          color: var(--ink);
+        }
+      }
+
+      .links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1rem;
+        margin-top: 0.5rem;
+      }
+
+      .hidden {
+        font-size: 0.875rem;
+        text-align: left;
+
+        p {
+          margin: 0.875rem 0 0;
+          padding: 0.875rem 1rem;
+          border-radius: 8px;
+          background: var(--surface);
+          line-height: 1.6;
+          color: var(--ink-soft);
+        }
+      }
+
+      // Opened BibTeX: a quiet panel in small plain type, with the Copy button in its top right corner.
+      // The selectors start at .hidden so that they outrank the theme rules for a pre inside a hidden panel.
+      .hidden .bib-panel {
+        position: relative;
+        margin-top: 0.75rem;
+        border-radius: 6px;
+        background: var(--surface);
+      }
+
+      .hidden .bib-code {
+        margin: 0;
+        padding: 0.75rem 0.875rem;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        font-size: 0.75rem;
+        line-height: 1.7;
+        color: var(--ink-soft);
+        white-space: normal;
+
+        code {
+          padding: 0;
+          background: none;
+          font-size: inherit;
+          color: inherit;
+        }
+      }
+
+      // One block per BibTeX line: a long line wraps and its next lines are indented past the field name.
+      .hidden .bib-line {
+        display: block;
+        padding-left: 4ch;
+        text-indent: -4ch;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+
+        &:first-child {
+          padding-right: 3.5rem;
+        }
+      }
+
+      .hidden .bib-copy {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.625rem;
+        padding: 0.125rem 0.25rem;
+        border: 0;
+        background: none;
+        font-family: var(--font-sans);
+        font-size: 0.75rem;
+        font-weight: 500;
+        line-height: 1.5;
+        color: var(--muted);
+        cursor: pointer;
+
+        &:hover,
+        &:focus-visible {
+          color: var(--accent);
+        }
+      }
+
+      div.abstract.hidden,
+      div.abstract.hidden.open {
+        border: 0;
+      }
+    }
+
+    div.award.hidden,
+    div.award.hidden.open {
+      border: 0;
+    }
+  }
+}
+
+.pub--with-preview {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  column-gap: 1.25rem;
+  align-items: start;
+}
+
+// Every preview sits in the same 2:1 frame, so figures of different shapes line up in a list.
+.pub-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 2 / 1;
+  margin-top: 0.1875rem;
+  padding: 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: #fff;
+
+  // The image keeps its own shape (no object-fit).
+  img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 100%;
+    cursor: zoom-in;
+  }
+}
+
+// Enlarged paper figure: laid out at its shown size (no transform), above the fixed top bar.
+.figure-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 1040;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: rgba(255, 255, 255, 0.97);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  cursor: zoom-out;
+
+  &.is-open {
+    opacity: 1;
+  }
+
+  img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 100%;
+  }
+
+  @media (max-width: 767.98px) {
+    padding: 1rem;
+  }
+}
+
+.pub-link {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--accent);
+    text-decoration-color: currentColor;
+  }
+}
+
+// Publications page: a hairline opens each year group, then the year as a small label above its papers.
+.publications.publications--by-year {
+  h2.bibliography {
+    margin: 1.5rem 0 0;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--rule);
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+    color: var(--muted);
+
+    &:first-child {
+      margin-top: 0;
+    }
+  }
+
+  ol.bibliography {
+    padding-top: 0.5rem;
+
+    > li:first-child {
+      padding-top: 0;
+    }
+  }
+}
+
+.pub-annotation {
+  display: inline-flex;
+  margin-left: 0.25rem;
+  vertical-align: -0.125em;
+  color: var(--muted);
+  cursor: help;
+}
+
+.bibsearch-form-input {
+  width: 100%;
+  max-width: 20rem;
+  margin: 0 0 2rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: none;
+  font-size: 0.875rem;
+  color: var(--ink);
+
+  &::placeholder {
+    color: var(--muted);
+  }
+
+  &:focus {
+    border-color: var(--rule-strong);
+  }
+}
+
+::highlight(search) {
+  background-color: rgba(80, 0, 0, 0.14);
+  color: inherit;
+}
+
+/* -----------------------------------------------------------------------------
+ * Blog: lists of posts
+ * -------------------------------------------------------------------------- */
+
+.entry-list {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+  list-style: none;
+}
+
+// Title on the left, date on the right on the title baseline: the same rule as the home page.
+.entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 1.5rem;
+  align-items: baseline;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.entry-date {
+  order: 2;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.entry-title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+
+  a {
+    color: var(--ink);
+
+    &:hover {
+      color: var(--accent);
+      text-decoration: none;
+    }
+  }
+
+  .icon {
+    width: 0.8em;
+    height: 0.8em;
+    margin-left: 0.15em;
+    vertical-align: -0.05em;
+    color: var(--faint);
+  }
+}
+
+.entry-description {
+  margin: 0.125rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.entry-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.875rem;
+  margin: 0.375rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--muted);
+
+  a {
+    color: inherit;
+
+    &:hover {
+      color: var(--accent);
+      text-decoration: none;
+    }
+  }
+}
+
+// Title and date only: home page "Writing" section and "Keep reading" under a post.
+.entry--compact {
+  padding: 0.5rem 0;
+
+  .entry-title {
+    font-weight: 500;
+  }
+}
+
+.homepage .entry-list,
+.related-posts .entry-list {
+  border-top: 0;
+
+  .entry {
+    padding: 0.3125rem 0;
+    border-bottom: 0;
+  }
+
+  .entry:first-child {
+    padding-top: 0;
+  }
+
+  .entry:last-child {
+    padding-bottom: 0;
+  }
+}
+
+.blog-index .post-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 1.5rem;
+  align-items: end;
+
+  .back-link,
+  .post-description {
+    grid-column: 1 / -1;
+  }
+
+  .back-link {
+    justify-self: start;
+  }
+}
+
+.feed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-bottom: 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--muted);
+
+  &:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+}
+
+.blog-index .entry:last-child {
+  border-bottom: 0;
+}
+
+.empty-state {
+  margin: 0;
+  padding: 2.5rem 0;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+}
+
+.pager {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin-top: 2rem;
+  font-size: 0.875rem;
+}
+
+.pager-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-weight: 500;
+  color: var(--ink);
+
+  &:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  &:last-child {
+    justify-self: end;
+  }
+}
+
+.pager-status {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* -----------------------------------------------------------------------------
+ * Blog: one post, and long-form text on other pages
+ * -------------------------------------------------------------------------- */
+
+// Reading progress line. Browsers without scroll-driven animations do not show it.
+.read-progress {
+  display: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .read-progress {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1031;
+    width: 100%;
+    height: 2px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    animation: read-progress linear both;
+    animation-timeline: scroll(root);
+  }
+}
+
+@keyframes read-progress {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+// Headings of long-form text: posts, and the direct content of plain pages.
+.post-content h2,
+.post > article:not(.post-content) > h2 {
+  margin: 2.75rem 0 1rem;
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+.post-content h3,
+.post > article:not(.post-content) > h3 {
+  margin: 2.25rem 0 0.75rem;
+  font-size: 1.0625rem;
+  line-height: 1.35;
+}
+
+.post-content :is(h4, h5, h6),
+.post > article:not(.post-content) > :is(h4, h5, h6) {
+  margin: 1.75rem 0 0.5rem;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+// Reading text of a post: the same sans as the rest of the site, a little larger.
+.post-content {
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: var(--ink-prose);
+
+  p {
+    margin: 0 0 1.25rem;
+  }
+
+  a {
+    text-decoration: underline;
+    text-decoration-color: rgba(80, 0, 0, 0.3);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+
+    &:hover {
+      text-decoration-color: currentColor;
+    }
+  }
+
+  ul,
+  ol {
+    margin: 0 0 1.25rem;
+    padding-left: 1.4rem;
+  }
+
+  li {
+    margin: 0.35rem 0;
+
+    &::marker {
+      color: var(--muted);
+    }
+
+    > ul,
+    > ol {
+      margin-bottom: 0;
+    }
+  }
+
+  blockquote:not([class]) {
+    margin: 1.75rem 0;
+    padding: 0.125rem 0 0.125rem 1.25rem;
+    border-left: 2px solid var(--accent);
+    background: none;
+    font-style: italic;
+    line-height: 1.6;
+    color: var(--ink-soft);
+
+    p {
+      margin: 0;
+
+      + p {
+        margin-top: 0.75rem;
+      }
+    }
+  }
+
+  blockquote[class] {
+    margin: 1.75rem 0;
+    padding: 1rem 1.25rem;
+    border-left-width: 3px;
+    border-radius: 0 8px 8px 0;
+    font-size: 1rem;
+
+    > :first-child {
+      margin-top: 0;
+    }
+
+    > :last-child {
+      margin-bottom: 0;
+    }
+
+    :is(h1, h2, h3, h4, h5, h6) {
+      margin-bottom: 0.25rem;
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+    }
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+  }
+
+  figure {
+    margin: 2rem 0;
+  }
+
+  figcaption,
+  .caption {
+    margin-top: 0.75rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    text-align: center;
+    color: var(--muted);
+  }
+
+  hr {
+    margin: 2.75rem 0;
+  }
+
+  table {
+    width: 100%;
+    margin: 1.75rem 0;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+    color: inherit;
+
+    th,
+    td {
+      padding: 0.6rem 1rem 0.6rem 0;
+      border-top: 0;
+      border-bottom: 1px solid var(--rule);
+      font-size: inherit;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      border-bottom-color: var(--rule-strong);
+      font-weight: 600;
+    }
+  }
+
+  .table-hover tbody tr:hover {
+    background: var(--surface);
+  }
+
+  // Sortable tables (pretty_table: true) have a tinted header, so their cells need side padding.
+  table[data-toggle="table"] {
+    th,
+    td {
+      padding-left: 0.75rem;
+    }
+
+    thead th {
+      background: var(--surface);
+    }
+  }
+
+  .footnotes {
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--rule);
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  sup a {
+    font-weight: 500;
+    text-decoration: none;
+  }
+}
+
+#table-of-contents {
+  font-size: 0.9375rem;
+
+  ul {
+    padding-left: 1.1rem;
+    list-style: none;
+  }
+
+  > ul {
+    padding-left: 0;
+  }
+
+  a {
+    color: var(--ink-soft);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--accent);
+    }
+  }
+}
+
+.post .post-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.875rem;
+  margin: 2.5rem 0 0;
+  padding: 0;
+  font-size: 0.8125rem;
+  color: var(--muted);
+
+  a {
+    color: inherit;
+
+    &:hover {
+      color: var(--accent);
+      text-decoration: none;
+    }
+  }
+}
+
+.related-posts {
+  margin-top: 3rem;
+}
+
+/* Code ---------------------------------------------------------------------- */
+
+code,
+pre,
+kbd {
+  font-family: var(--font-mono);
+  letter-spacing: 0;
+}
+
+:not(pre) > code {
+  padding: 0.15em 0.35em;
+  border-radius: 5px;
+  background: var(--surface);
+  font-size: 0.875em;
+  color: var(--ink);
+}
+
+pre {
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: #fafafa;
+  font-size: 0.8438rem;
+  line-height: 1.6;
+  color: var(--ink);
+
+  code {
+    color: inherit;
+  }
+
+  // Code blocks with line numbers are a table inside the block.
+  pre {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  table,
+  .post-content & table {
+    width: auto;
+    margin: 0;
+    border: 0;
+
+    td,
+    th {
+      padding: 0;
+      border: 0;
+    }
+
+    td.gutter {
+      padding-right: 1rem;
+      text-align: right;
+      color: var(--faint);
+      user-select: none;
+    }
+  }
+}
+
+figure.highlight,
+div.highlighter-rouge {
+  margin: 1.5rem 0;
+}
+
+.code-display-wrapper .copy {
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: #fff;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+/* -----------------------------------------------------------------------------
+ * Footer and small controls
+ * -------------------------------------------------------------------------- */
+
+.site-footer {
+  position: static;
+  margin: 0;
+  padding: 0 0 2.5rem;
+  background: transparent;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.site-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+
+  &::before {
+    content: "";
+    flex: 0 0 100%;
+    margin-bottom: 1.5rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--rule-strong);
+    text-underline-offset: 0.2em;
+
+    &:hover {
+      color: var(--accent);
+    }
+  }
+}
+
+:root #back-to-top {
+  right: 1.5rem;
+  bottom: 1.5rem;
+  border: 1px solid var(--rule);
+  box-shadow: 0 6px 20px -8px rgba(0, 0, 0, 0.2);
+}
+
+/* -----------------------------------------------------------------------------
+ * Small screens
+ * -------------------------------------------------------------------------- */
+
+@media (max-width: 767.98px) {
+  :root {
+    --header-h: 3.5rem;
+  }
+
+  .container {
+    padding-right: 1.25rem;
+    padding-left: 1.25rem;
+  }
+
+  // The portrait starts 2rem below the top bar.
+  .homepage {
+    margin-top: -1rem;
+  }
+
+  [role="main"].container {
+    padding-top: 0;
+    padding-bottom: 3.5rem;
+  }
+
+  .site-brand {
+    display: none;
+  }
+
+  .site-menu {
+    margin-left: -0.625rem;
+    margin-right: -0.25rem;
+    width: calc(100% + 0.875rem);
+  }
+
+  .site-menu-search {
+    margin-left: auto;
+  }
+
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-socials {
+    column-gap: 0.875rem;
+  }
+
+  // On very narrow phones the four links fit on one row only as text.
+  @media (max-width: 379.98px) {
+    .social-link .icon {
+      display: none;
+    }
+  }
+
+  .home-section {
+    margin-top: 2.25rem;
+  }
+
+  .homepage .profile {
+    order: -1;
+    margin: 0 0 1.25rem;
+  }
+
+  .homepage .profile,
+  .homepage .profile .profile-image {
+    width: 6rem;
+  }
+
+  .homepage .post-title {
+    font-size: 2rem;
+  }
+
+  // The period sits directly under the role, above the longer notes.
+  .timeline-body {
+    display: block;
+  }
+
+  .pub--with-preview {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1rem;
+  }
+
+  // On a phone the figure takes the full width above the text, in its own shape.
+  .pub-preview {
+    aspect-ratio: auto;
+    margin-top: 0;
+
+    img {
+      max-height: none;
+    }
+  }
+
+  .post-content {
+    font-size: 1rem;
+  }
+
+  .site-footer-inner {
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+
+  .read-progress {
+    display: none;
+  }
+}
+
+@media print {
+  .site-header,
+  .read-progress,
+  .visitors-section,
+  #back-to-top {
+    display: none !important;
+  }
+
+  body.fixed-top-nav {
+    padding-top: 0;
+  }
+}

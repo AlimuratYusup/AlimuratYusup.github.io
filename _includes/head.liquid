@@ -44,16 +44,14 @@
   >
 {% endif %}
 
-<!-- Icons -->
-{% if site.plugins contains 'al_icons' %}
+<!-- Fonts: Hanken Grotesk (all text) and Newsreader (name and titles), served from this site -->
+<link rel="preload" href="{{ '/assets/fonts/hanken-grotesk-normal-latin.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ '/assets/fonts/newsreader-normal-latin.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
+
+<!-- Icons: the home page draws its own inline SVG icons, so the icon fonts load only on other pages -->
+{% if site.plugins contains 'al_icons' and page.layout != 'about' %}
   {% include plugins/al_icons_styles.liquid %}
 {% endif %}
-<link
-  defer
-  rel="stylesheet"
-  type="text/css"
-  href="{{ site.third_party_libraries.google_fonts.url.fonts }}"
->
 
 <!-- Code Syntax Highlighting -->
 <link
@@ -86,11 +84,14 @@
   <link rel="shortcut icon" href="{{ site.icon | prepend: '/assets/img/' | relative_url | bust_file_cache}}">
 {% endif %}
 <link rel="stylesheet" href="{{ '/assets/css/main.css' | relative_url | bust_css_cache }}">
-<link rel="stylesheet" href="{{ '/assets/css/homepage.css' | relative_url | bust_css_cache }}">
+<link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url | bust_css_cache }}">
 {% if page.layout == 'cv' and site.plugins contains 'al_folio_cv' and site.al_folio.features.cv.enabled != false %}
   <link rel="stylesheet" href="{{ '/assets/css/al-folio-cv.css' | relative_url | bust_file_cache }}">
 {% endif %}
 <link rel="canonical" href="{{ page.url | replace:'index.html','' | absolute_url }}">
+{% if site.plugins contains 'jekyll-feed' %}
+  {% feed_meta %}
+{% endif %}
 
 {% if page.map %}
   <!-- GeoJSON support via Leaflet -->

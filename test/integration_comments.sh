@@ -5,12 +5,24 @@ tmp_dir="$(mktemp -d)"
 tmp_override="${tmp_dir}/comments-test-override.yml"
 tmp_site="${tmp_dir}/site"
 
+# The al-folio demo posts live in docs/example_posts and are not published on this site.
+# Copy the ones this test needs into _posts for the build, then remove them again.
+fixtures=(2022-12-10-giscus-comments.md 2015-10-20-disqus-comments.md)
+
 cleanup() {
   rm -rf "${tmp_dir}"
+  for fixture in "${fixtures[@]}"; do
+    rm -f "_posts/${fixture}"
+  done
 }
 trap cleanup EXIT
 
+for fixture in "${fixtures[@]}"; do
+  cp "docs/example_posts/${fixture}" "_posts/${fixture}"
+done
+
 cat >"${tmp_override}" <<'YAML'
+disqus_shortname: al-folio
 giscus:
   repo: alshedivat/al-folio
   repo_id: R_kgDOExample

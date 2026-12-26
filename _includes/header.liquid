@@ -1,0 +1,117 @@
+{% comment %}
+  Site override of the al_folio_core header: a quiet top bar with the name on the left and
+  a short text menu on the right. Pages appear here when their front matter has `nav: true`
+  (ordered by `nav_order`).
+{% endcomment %}
+{% assign is_home = false %}
+{% if page.permalink == '/' %}
+  {% assign is_home = true %}
+{% endif %}
+{% for p in site.pages %}
+  {% if p.permalink == '/' %}
+    {% assign about_title = p.title %}
+  {% endif %}
+{% endfor %}
+<header class="site-header" id="site-header">
+  <nav id="navbar" class="site-nav container" aria-label="Main">
+    <a class="site-brand{% if is_home %} is-concealed{% endif %}" href="{{ '/' | relative_url }}">
+      {%- if site.title == 'blank' -%}
+        {{ site.first_name }}
+        {{ site.middle_name }}
+        {{ site.last_name }}
+      {%- else -%}
+        {{ site.title }}
+      {%- endif -%}
+    </a>
+
+    <ul class="site-menu">
+      <li>
+        <a
+          class="site-menu-link{% if is_home %} is-active{% endif %}"
+          href="{{ '/' | relative_url }}"
+          {% if is_home %}
+            aria-current="page"
+          {% endif %}
+        >
+          {{- about_title -}}
+        </a>
+      </li>
+      {% assign sorted_pages = site.pages | sort: 'nav_order' %}
+      {% for p in sorted_pages %}
+        {% if p.nav and p.autogen == null and p.dropdown == null %}
+          {% if p.permalink contains '://' %}
+            {% assign nav_url = p.permalink %}
+          {% elsif p.permalink contains '/blog/' %}
+            {% assign nav_url = '/blog/' | relative_url %}
+          {% else %}
+            {% assign nav_url = p.url | relative_url %}
+          {% endif %}
+          {% assign parent_link = p.permalink | remove: 'index.html' %}
+          {% assign nav_active = false %}
+          {% if page.url contains parent_link %}
+            {% assign nav_active = true %}
+          {% endif %}
+          <li>
+            <a
+              class="site-menu-link{% if nav_active %} is-active{% endif %}"
+              href="{{ nav_url }}"
+              {% if nav_active %}
+                aria-current="page"
+              {% endif %}
+            >
+              {{- p.title -}}
+            </a>
+          </li>
+        {% endif %}
+      {% endfor %}
+      {% if site.data.socials.cv_pdf %}
+        <li>
+          <a class="site-menu-link" href="{{ site.data.socials.cv_pdf | relative_url }}" target="_blank" rel="noopener">CV</a>
+        </li>
+      {% endif %}
+      {% if site.search_enabled %}
+        <li class="site-menu-search">
+          <button id="search-toggle" class="search-toggle" type="button" title="Search" aria-label="Open search">
+            {% include icon.liquid name='search' %}
+          </button>
+        </li>
+      {% endif %}
+    </ul>
+  </nav>
+</header>
+<noscript>
+  <style>
+    .site-brand.is-concealed {
+      opacity: 1;
+      visibility: visible;
+    }
+  </style>
+</noscript>
+<script>
+  (function () {
+    var header = document.getElementById('site-header');
+    var setScrolled = function () {
+      header.classList.toggle('is-scrolled', window.scrollY > 4);
+    };
+    setScrolled();
+    window.addEventListener('scroll', setScrolled, { passive: true });
+
+    // On the home page the name is the page heading, so the bar shows it only after the heading scrolls away.
+    // The heading comes later in the document, so wait until it is parsed.
+    document.addEventListener('DOMContentLoaded', function () {
+      var brand = header.querySelector('.site-brand.is-concealed');
+      var heading = document.getElementById('about-title');
+      if (!brand) return;
+      if (!heading || !('IntersectionObserver' in window)) {
+        brand.classList.remove('is-concealed');
+        return;
+      }
+      new IntersectionObserver(
+        function (entries) {
+          brand.classList.toggle('is-concealed', entries[0].isIntersecting);
+        },
+        { rootMargin: '-64px 0px 0px 0px' }
+      ).observe(heading);
+    });
+  })();
+</script>

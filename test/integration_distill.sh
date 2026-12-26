@@ -5,10 +5,21 @@ tmp_dir="$(mktemp -d)"
 tmp_override="${tmp_dir}/distill-override.yml"
 tmp_site="${tmp_dir}/site"
 
+# The al-folio demo posts live in docs/example_posts and are not published on this site.
+# Copy the ones this test needs into _posts for the build, then remove them again.
+fixtures=(2018-12-22-distill.md)
+
 cleanup() {
   rm -rf "${tmp_dir}"
+  for fixture in "${fixtures[@]}"; do
+    rm -f "_posts/${fixture}"
+  done
 }
 trap cleanup EXIT
+
+for fixture in "${fixtures[@]}"; do
+  cp "docs/example_posts/${fixture}" "_posts/${fixture}"
+done
 
 cat >"${tmp_override}" <<'YAML'
 giscus:

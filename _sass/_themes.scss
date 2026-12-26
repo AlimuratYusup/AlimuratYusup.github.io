@@ -1,26 +1,28 @@
 // Intentional site override: one light palette, with Texas A&M maroon accents.
+// Site-wide design tokens (type, spacing) live in assets/css/site.scss.
 @use "variables" as v;
 
 :root {
   color-scheme: light;
-  --global-bg-color: #fff;
-  --global-code-bg-color: rgba(80, 0, 0, 0.04);
-  --global-text-color: #000;
-  --global-text-color-light: #707070;
+  // Six digits on purpose: the image zoom script appends an alpha value ("ee") to this color.
+  --global-bg-color: #ffffff;
+  --global-code-bg-color: #f6f6f7;
+  --global-text-color: #1a1a1e;
+  --global-text-color-light: #696970;
   --global-theme-color: #500000;
   --global-hover-color: #500000;
   --global-hover-text-color: #fff;
   --global-footer-bg-color: transparent;
-  --global-footer-text-color: #707070;
+  --global-footer-text-color: #696970;
   --global-footer-link-color: #500000;
-  --global-distill-app-color: #707070;
-  --global-divider-color: rgba(0, 0, 0, 0.1);
+  --global-distill-app-color: #696970;
+  --global-divider-color: #e9e9ec;
   --global-card-bg-color: #fff;
   --global-highlight-color: #500000;
-  --global-back-to-top-bg-color: #500000;
-  --global-back-to-top-text-color: #fff;
+  --global-back-to-top-bg-color: #fff;
+  --global-back-to-top-text-color: #1a1a1e;
   --global-newsletter-bg-color: #fff;
-  --global-newsletter-text-color: #000;
+  --global-newsletter-text-color: #1a1a1e;
   --global-tip-block: #42b983;
   --global-tip-block-bg: #e2f5ec;
   --global-tip-block-text: #215d42;

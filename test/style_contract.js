@@ -62,9 +62,23 @@ if (/gem 'al_math',\s*:git =>/.test(gemfile)) {
   failures.push("`Gemfile` must not use git-branch pin for `al_math`; use released gem version.");
 }
 
-// This personal fork intentionally overrides these four gem-owned templates/tokens.
+// This personal site intentionally overrides these gem-owned templates/tokens for its own design.
 // Everything else remains plugin-owned, and accepted files must match their audit hash.
-const siteOverrides = new Set(["_includes/head.liquid", "_includes/footer.liquid", "_layouts/about.liquid", "_sass/_themes.scss"]);
+const siteOverrides = new Set([
+  "_includes/head.liquid",
+  "_includes/header.liquid",
+  "_includes/footer.liquid",
+  "_includes/scripts.liquid",
+  "_includes/pagination.liquid",
+  "_includes/related_posts.liquid",
+  "_layouts/about.liquid",
+  "_layouts/archive.liquid",
+  "_layouts/bib.liquid",
+  "_layouts/post.liquid",
+  "_sass/_themes.scss",
+]);
+// Site-only partials used by the overrides above. No gem ships a file with these names.
+const siteOnlyIncludes = new Set(["_includes/icon.liquid", "_includes/post_entry.liquid"]);
 const acknowledgements = exists(".al-folio-overrides.yml") ? read(".al-folio-overrides.yml") : "";
 function checkOverrides(directory) {
   if (!exists(directory)) return;
@@ -74,6 +88,7 @@ function checkOverrides(directory) {
       checkOverrides(relativePath);
       continue;
     }
+    if (entry.isFile() && siteOnlyIncludes.has(relativePath)) continue;
     if (!entry.isFile() || !siteOverrides.has(relativePath)) {
       failures.push(`Unexpected plugin-owned file: ${relativePath}.`);
       continue;

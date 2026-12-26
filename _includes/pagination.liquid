@@ -1,0 +1,21 @@
+{% if paginator.total_pages > 1 %}
+  <nav class="pager" aria-label="Blog page navigation">
+    {% if paginator.previous_page %}
+      <a class="pager-link" href="{{ paginator.previous_page_path | relative_url | remove: 'index.html' }}" rel="prev">
+        {%- include icon.liquid name='arrow-left' -%}
+        <span>Newer</span>
+      </a>
+    {% else %}
+      <span class="pager-link is-disabled" aria-hidden="true"></span>
+    {% endif %}
+    <span class="pager-status">Page {{ paginator.page }} of {{ paginator.total_pages }}</span>
+    {% if paginator.next_page %}
+      <a class="pager-link" href="{{ paginator.next_page_path | relative_url | remove: 'index.html' }}" rel="next">
+        <span>Older</span>
+        {%- include icon.liquid name='arrow-right' -%}
+      </a>
+    {% else %}
+      <span class="pager-link is-disabled" aria-hidden="true"></span>
+    {% endif %}
+  </nav>
+{% endif %}
