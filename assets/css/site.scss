@@ -289,6 +289,10 @@ hr {
   white-space: nowrap;
 }
 
+.nowrap {
+  white-space: nowrap;
+}
+
 ninja-keys {
   --ninja-font-family: var(--font-sans);
   --ninja-modal-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.06);
@@ -499,10 +503,6 @@ ninja-keys {
     height: 0.75em;
     vertical-align: baseline;
   }
-
-  .nowrap {
-    white-space: nowrap;
-  }
 }
 
 .home-socials {
@@ -691,6 +691,17 @@ ninja-keys {
 
     &:last-child {
       margin-bottom: 0;
+    }
+  }
+
+  // The name line: quiet text with the names in dark bold.
+  .name-note {
+    margin-bottom: 0.375rem;
+    color: var(--muted);
+
+    strong {
+      font-weight: 600;
+      color: var(--ink);
     }
   }
 }

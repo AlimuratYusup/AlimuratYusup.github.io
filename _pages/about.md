@@ -64,7 +64,10 @@ education:
     period: 2022 – 2026
 
 # A short personal note, shown as the last section of the home page. Markdown is allowed.
-miscellany: >-
+miscellany: |-
+  You can call me **Alimurat** (<span class="nowrap">/ˌɑ li mu ˈrɑt/</span>) or **Ali** (<span class="nowrap">/ɑ ˈli/</span>).
+  {: .name-note}
+
   I graduated from the No.&nbsp;1 High School Affiliated to Tongji University in Shanghai, where I took the Gaokao in 2022.
 
 visitor_map:

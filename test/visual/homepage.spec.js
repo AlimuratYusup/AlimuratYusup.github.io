@@ -87,7 +87,7 @@ test("portrait, real content, and footer fit desktop and mobile", async ({ page 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
   const footer = page.getByRole("contentinfo");
-  await expect(footer).toHaveText(/©\s*\d{4}\s+Ailimulati\s+Yusupu\s+Last updated [A-Z][a-z]{2} \d{4}\. Built with\s+al-folio\./);
+  await expect(footer).toHaveText(/©\s*\d{4}\s+Alimurat\s+Yusup\s+Last updated [A-Z][a-z]{2} \d{1,2}, \d{4}\. Built with\s+al-folio\./);
   await expect(footer.getByRole("link", { name: "al-folio" })).toHaveAttribute("href", "https://github.com/alshedivat/al-folio");
   await expect(footer).toHaveCSS("position", "static");
   await expect(footer).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
